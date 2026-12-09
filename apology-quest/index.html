@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#2b2350" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>The Apology Quest</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="game" aria-label="The Apology Quest game"></canvas>
+    <canvas id="fx" aria-hidden="true"></canvas>
+
+    <!-- ================= HUD ================= -->
+    <div id="hud" class="hidden">
+      <div class="hud-left">
+        <div class="portrait photo-portrait" aria-hidden="true"></div>
+        <div class="hud-level">
+          <span id="hud-level-num">Level 1</span>
+          <span id="hud-level-title">The Beginning</span>
+        </div>
+      </div>
+      <div id="hud-counter" class="hud-pill hidden">
+        <svg viewBox="0 0 24 24" class="ico"><path d="M6 4h10a3 3 0 0 1 3 3v11a2 2 0 0 1-2 2H8a3 3 0 0 1-3-3V6" fill="#fff3d6" stroke="#6b3e2e" stroke-width="1.6"/><path d="M5 6a2 2 0 1 1 4 0v11" fill="none" stroke="#6b3e2e" stroke-width="1.6"/><path d="M10 9h6M10 12h6M10 15h4" stroke="#c98a5a" stroke-width="1.4" stroke-linecap="round"/></svg>
+        <span id="hud-counter-text">0 / 5</span>
+      </div>
+      <div class="hud-right">
+        <button id="btn-mute" class="icon-btn" aria-label="Mute or unmute sound" title="Mute / unmute (M)">
+          <svg class="ico-on" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <svg class="ico-off" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+        <button id="btn-restart" class="icon-btn" aria-label="Restart level" title="Restart this level">
+          <svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.2-5.1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M4 4v5h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- ================= TOUCH CONTROLS ================= -->
+    <div id="touch-controls" class="hidden" aria-hidden="true">
+      <div class="tc-left">
+        <button class="tc-btn" data-key="left" aria-label="Move left">
+          <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="tc-btn" data-key="right" aria-label="Move right">
+          <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+      <div class="tc-right">
+        <button class="tc-btn tc-jump" data-key="jump" aria-label="Jump">
+          <svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>JUMP</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ================= TOAST ================= -->
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <!-- ================= TITLE SCREEN ================= -->
+    <section id="screen-title" class="screen">
+      <div class="title-wrap">
+        <div class="polaroid-stack" aria-hidden="true">
+          <div class="polaroid polaroid-back">
+            <div class="polaroid-photo memory-photo"></div>
+            <div class="polaroid-caption">a good day &#10022;</div>
+          </div>
+          <div class="polaroid polaroid-front">
+            <span class="tape"></span>
+            <div class="polaroid-photo photo-portrait-wide"></div>
+            <div class="polaroid-caption" id="polaroid-caption">So</div>
+          </div>
+        </div>
+        <div class="title-text">
+          <p class="title-hey" id="title-hey">Halo! tumhare liye choti si game.</p>
+          <h1 class="game-title" aria-label="The Apology Quest">
+            <span class="t-small">THE</span>
+            <span class="t-big" id="title-letters">APOLOGYy By Priyanshu</span>
+          </h1>
+          <p class="game-subtitle">meri trf se choti si sorry.</p>
+          <p class="title-line">Before you leave, there's something I want to tell you.</p>
+          <button id="btn-start" class="btn btn-primary btn-big">
+            <span>START THE ADVENTURE</span>
+            <svg viewBox="0 0 24 24" class="ico"><path d="M8 5l10 7-10 7z" fill="currentColor"/></svg>
+          </button>
+          <p class="controls-hint" id="controls-hint">Arrow keys / WASD to move &middot; Space to jump &middot; Mouse to interact</p>
+        </div>
+      </div>
+      <div id="rotate-tip" class="rotate-tip hidden">Tip: turn your phone sideways for a wider view</div>
+    </section>
+
+    <!-- ================= SCROLL MESSAGE MODAL ================= -->
+    <div id="modal-scroll" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="scroll-title">
+      <div class="scroll-card">
+        <div class="scroll-roll top"></div>
+        <div class="scroll-paper">
+          <div class="scroll-label" id="scroll-title">Scroll 1 of 5</div>
+          <div class="scroll-memory hidden" id="scroll-memory">
+            <div class="mini-polaroid"><div class="memory-photo"></div><span>found: a memory</span></div>
+          </div>
+          <p class="scroll-msg" id="scroll-msg"></p>
+          <button class="btn btn-primary" id="btn-scroll-ok">Keep going</button>
+          <div class="scroll-key-hint">or press Enter</div>
+        </div>
+        <div class="scroll-roll bottom"></div>
+      </div>
+    </div>
+
+    <!-- ================= PUZZLE ================= -->
+    <section id="screen-puzzle" class="screen hidden" aria-labelledby="puzzle-heading">
+      <div class="puzzle-card">
+        <div class="puzzle-badge">Puzzle</div>
+        <h2 id="puzzle-heading">The Missing Words</h2>
+        <p class="puzzle-instr">A gust of wind scattered a very important sentence. Tap the words in the right order to put it back together.</p>
+        <div class="puzzle-slots" id="puzzle-slots"></div>
+        <p class="puzzle-feedback" id="puzzle-feedback">&nbsp;</p>
+        <div class="puzzle-pool" id="puzzle-pool"></div>
+        <div class="puzzle-actions">
+          <button class="btn btn-ghost" id="btn-puzzle-hint">Hint</button>
+          <button class="btn btn-ghost" id="btn-puzzle-reset">Reset</button>
+          <button class="btn btn-primary hidden" id="btn-puzzle-next">Onward</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= LETTER ================= -->
+    <section id="screen-letter" class="screen hidden" aria-label="The letter">
+      <div class="envelope-stage">
+        <div class="envelope" id="envelope">
+          <div class="env-back"></div>
+          <div class="env-paper"></div>
+          <div class="env-front"></div>
+          <div class="env-flap"></div>
+          <div class="env-seal">
+            <svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z" fill="#ffe7b8"/></svg>
+          </div>
+        </div>
+      </div>
+      <article class="letter" id="letter">
+        <header class="letter-head">
+          <div class="portrait photo-portrait"></div>
+          <div>
+            <div class="letter-to" id="letter-to">For you</div>
+            <div class="letter-date" id="letter-date"></div>
+          </div>
+        </header>
+        <div class="letter-body" id="letter-body"></div>
+        <div class="letter-sign" id="letter-sign"></div>
+        <div class="letter-actions">
+          <button class="btn btn-primary hidden" id="btn-letter-next">Continue</button>
+        </div>
+        <div class="letter-skip" id="letter-skip">Tap the letter to show everything</div>
+      </article>
+    </section>
+
+    <!-- ================= EXTREMELY SORRY ================= -->
+    <section id="screen-sorry" class="screen hidden" aria-labelledby="sorry-title">
+      <div class="fairy-lights" id="fairy-lights" aria-hidden="true"></div>
+      <div class="sky-lanterns" id="sky-lanterns" aria-hidden="true"></div>
+      <div class="sorry-wrap">
+        <div class="sorry-photo" aria-hidden="true">
+          <div class="polaroid sorry-polaroid">
+            <span class="tape"></span>
+            <div class="polaroid-photo memory-photo"></div>
+            <div class="polaroid-caption">That smile</div>
+          </div>
+        </div>
+        <div class="sorry-text">
+          <p class="sorry-kicker">Before the credits roll...</p>
+          <h2 class="sorry-title" id="sorry-title">How sorry am I?</h2>
+          <div class="meter" id="meter">
+            <div class="meter-track"><div class="meter-fill" id="meter-fill"></div></div>
+            <div class="meter-row"><span id="meter-label">measuring...</span><b id="meter-num">0%</b></div>
+            <div class="meter-stamp" id="meter-stamp">EXTREMELY<br>SORRY</div>
+          </div>
+          <p class="sorry-note" id="sorry-note"></p>
+          <p class="sorry-final" id="sorry-final"></p>
+          <button id="btn-sorry-next" class="btn btn-primary hidden">Continue</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= END SCREEN ================= -->
+    <section id="screen-end" class="screen hidden" aria-labelledby="end-title">
+      <div class="end-card">
+        <div class="end-stars" aria-hidden="true"><span></span><span></span><span></span></div>
+        <h2 id="end-title" class="end-title">GAME COMPLETED</h2>
+        <p class="end-line">One final thing... I'm genuinely sorry.</p>
+        <div class="end-stats" id="end-stats"></div>
+        <div class="end-actions">
+          <button class="btn btn-ghost" id="btn-reread">Read the letter again</button>
+          <button class="btn btn-primary" id="btn-again">Play again</button>
+        </div>
+        <p class="end-foot">Made with time, effort and a lot of debugging, just for you.</p>
+      </div>
+    </section>
+
+    <!-- ================= TRANSITIONS ================= -->
+    <div id="fade" class="fade"></div>
+    <div id="level-card" class="level-card hidden">
+      <div class="lc-num" id="lc-num">LEVEL 1</div>
+      <div class="lc-title" id="lc-title">The Beginning</div>
+      <div class="lc-sub" id="lc-sub">Collect 5 message scrolls.</div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
