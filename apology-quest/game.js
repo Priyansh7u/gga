@@ -352,7 +352,7 @@
     const r = app.getBoundingClientRect();
     cssW = Math.max(1, r.width);
     cssH = Math.max(1, r.height);
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(window.devicePixelRatio || 1, isTouch ? 1.5 : 2);
     for (const cv of [canvas, fxCanvas]) {
       cv.width = Math.round(cssW * dpr);
       cv.height = Math.round(cssH * dpr);
@@ -373,7 +373,7 @@
      Input
      --------------------------------------------------------- */
   const keys = { left: false, right: false, jump: false };
-  const input = { jumpQueued: false, anyAt: 0 };
+  const input = { jumpQueued: false, anyAt: 0, jumpSource: 'key' };
   const KEYMAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'jump', KeyW: 'jump', Space: 'jump' };
 
   window.addEventListener('keydown', (e) => {
@@ -391,7 +391,7 @@
     const k = KEYMAP[e.code];
     if (k) {
       e.preventDefault();
-      if (k === 'jump' && !keys.jump) input.jumpQueued = true;
+      if (k === 'jump' && !keys.jump) { input.jumpQueued = true; input.jumpSource = 'key'; }
       keys[k] = true;
       input.anyAt = G.time;
     }
@@ -402,27 +402,42 @@
   });
   window.addEventListener('blur', () => { keys.left = keys.right = keys.jump = false; });
 
-  // Touch buttons (multi-touch friendly)
+  // Touch buttons (multi-touch friendly). A press on JUMP always gives a full jump,
+  // because phone taps are much shorter than a held keyboard key.
   $$('.tc-btn').forEach((btn) => {
     const k = btn.dataset.key;
-    const down = (e) => {
-      e.preventDefault();
+    let active = 0;
+    const press = () => {
       Sound.init();
-      if (k === 'jump' && !keys.jump) input.jumpQueued = true;
+      if (k === 'jump') { input.jumpQueued = true; input.jumpSource = 'touch'; }
       keys[k] = true;
       input.anyAt = G.time;
       btn.classList.add('pressed');
-      try { btn.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
     };
-    const up = (e) => {
-      e.preventDefault();
+    const release = () => {
       keys[k] = false;
       btn.classList.remove('pressed');
     };
-    btn.addEventListener('pointerdown', down);
-    btn.addEventListener('pointerup', up);
-    btn.addEventListener('pointercancel', up);
-    btn.addEventListener('lostpointercapture', up);
+    if (window.PointerEvent) {
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        active++;
+        press();
+        try { btn.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      });
+      const up = (e) => {
+        e.preventDefault();
+        active = Math.max(0, active - 1);
+        if (!active) release();
+      };
+      btn.addEventListener('pointerup', up);
+      btn.addEventListener('pointercancel', up);
+    } else {
+      // Older mobile browsers without Pointer Events
+      btn.addEventListener('touchstart', (e) => { e.preventDefault(); press(); }, { passive: false });
+      btn.addEventListener('touchend', (e) => { e.preventDefault(); if (!e.targetTouches.length) release(); }, { passive: false });
+      btn.addEventListener('touchcancel', () => release());
+    }
     btn.addEventListener('contextmenu', (e) => e.preventDefault());
   });
 
@@ -776,6 +791,7 @@
      --------------------------------------------------------- */
   let toastTimer = 0;
   function toast(msg, ms = 2800) {
+    if (!msg || !String(msg).trim()) return;
     ui.toast.textContent = msg;
     ui.toast.classList.add('show');
     clearTimeout(toastTimer);
@@ -951,12 +967,12 @@
     else p.vx = approach(p.vx, target, acc * dt);
     if (dir) p.facing = dir;
 
-    if (input.jumpQueued) { p.jumpBuf = 0.14; input.jumpQueued = false; }
+    if (input.jumpQueued) { p.jumpBuf = 0.14; p.jumpFromTouch = input.jumpSource === 'touch'; input.jumpQueued = false; }
     p.jumpBuf -= dt;
     p.coyote = p.onGround ? 0.1 : p.coyote - dt;
     if (!p.frozen && p.jumpBuf > 0 && p.coyote > 0) {
       p.vy = -JUMP;
-      p.jumpBuf = 0; p.coyote = 0; p.onGround = false; p.ground = null; p.jumpCut = false;
+      p.jumpBuf = 0; p.coyote = 0; p.onGround = false; p.ground = null; p.jumpCut = !!p.jumpFromTouch;
       Sound.sfx('jump');
       dust(p.x + p.w / 2, p.y + p.h, 5);
       G.stats.jumps++;
@@ -2935,10 +2951,15 @@
      --------------------------------------------------------- */
   let last = performance.now();
   function frame(now) {
-    const dt = Math.min((now - last) / 1000, 1 / 30);
+    let dt = Math.min((now - last) / 1000, 0.1);
     last = now;
     try {
-      update(dt);
+      // Run the simulation in small, equal steps (max 1/60 s) whatever the frame rate
+      while (dt > 0.0001) {
+        const step = Math.min(dt, 1 / 60);
+        update(step);
+        dt -= step;
+      }
       render();
     } catch (err) {
       console.error(err);
